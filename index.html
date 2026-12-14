@@ -1893,6 +1893,7 @@
     const $ = id => document.getElementById(id);
     const TABLE = 'finplanner_scenarios';
     let synced = new Map();      // name -> JSON last confirmed on the server
+    let stamps = new Map();      // name -> last-saved time (ms), used to find the latest scenario
     let rev = 0;                 // bumps on every local change, so a slow server read cannot overwrite newer edits
     let syncing = false, syncAgain = false, retryTimer = null;
     let recovering = /type=recovery/.test(location.hash);
@@ -1900,7 +1901,7 @@
     const cacheKey = () => `${STORAGE_KEY}.cloud.${cloudUser.id}`;
     const pendingKey = () => cacheKey() + '.pending';
     const writeCache = () => {
-      try { localStorage.setItem(cacheKey(), JSON.stringify({ store: cloudStore, synced: [...synced] })); } catch (e) {}
+      try { localStorage.setItem(cacheKey(), JSON.stringify({ store: cloudStore, synced: [...synced], stamps: [...stamps] })); } catch (e) {}
     };
     function setSync(text, bad) { const s = $('acSync'); s.textContent = text; s.style.color = bad ? '#b91c1c' : ''; }
     // Sign-in is required: the gate covers the page (and blocks keyboard focus behind it) until a session exists.
@@ -1953,6 +1954,9 @@
     window.addEventListener('online', () => { if (cloudUser && localStorage.getItem(pendingKey())) sync(); });
 
     afterCloudSave = () => {
+      const now = Date.now();
+      Object.keys(cloudStore).forEach(n => { if (synced.get(n) !== JSON.stringify(cloudStore[n])) stamps.set(n, now); });
+      [...stamps.keys()].forEach(n => { if (!(n in cloudStore)) stamps.delete(n); });
       rev++; writeCache();
       try { localStorage.setItem(pendingKey(), '1'); } catch (e) {}
       sync();
@@ -1960,13 +1964,27 @@
 
     async function pull() {
       const startRev = rev;
-      const { data, error } = await sb.from(TABLE).select('name,data');
+      const { data, error } = await sb.from(TABLE).select('name,data,updated_at');
       if (error) throw error;
       if (rev !== startRev) return false;
-      cloudStore = {}; synced = new Map();
-      data.forEach(r => { cloudStore[r.name] = r.data; synced.set(r.name, JSON.stringify(r.data)); });
+      cloudStore = {}; synced = new Map(); stamps = new Map();
+      data.forEach(r => {
+        cloudStore[r.name] = r.data; synced.set(r.name, JSON.stringify(r.data));
+        stamps.set(r.name, Date.parse(r.updated_at) || 0);
+      });
       writeCache();
       return true;
+    }
+
+    // After sign-in, open the most recently saved scenario.
+    function loadLatest() {
+      let best = null, bestT = 0;
+      Object.keys(cloudStore).forEach(n => { const t = stamps.get(n) || 0; if (t > bestT) { best = n; bestT = t; } });
+      if (!best) return;
+      applyInputs(cloudStore[best]);
+      nameInput.value = best;
+      refreshScenarioList(best);
+      showStatus(`Loaded your latest scenario "${best}".`, false);
     }
 
     function offerLocalUpload() {
@@ -1990,6 +2008,7 @@
       try { cached = JSON.parse(localStorage.getItem(`${STORAGE_KEY}.cloud.${uid}`)); } catch (e) {}
       cloudStore = (cached && cached.store) || {};
       synced = new Map((cached && cached.synced) || []);
+      stamps = new Map((cached && cached.stamps) || []);
       cloudUser = session.user; rev++;
       $('acUser').textContent = cloudUser.email || '';
       ui('in'); refreshScenarioList(); setSync('Loading…');
@@ -1998,17 +2017,19 @@
         if (!localStorage.getItem(pendingKey())) {
           if (await pull()) { refreshScenarioList(); setSync('Saved to your account'); }
         } else if (!syncing) setSync('Not saved yet. Will retry.', true);
-        offerLocalUpload();
       } catch (e) {
         setSync(cached ? 'Offline: showing your last saved copy' : 'Could not load your scenarios', true);
       }
+      if (!cloudUser || cloudUser.id !== uid) return;
+      loadLatest();
+      offerLocalUpload();
     }
     function onSignedOut() {
       clearTimeout(retryTimer);
       if (cloudUser) {
         try { localStorage.removeItem(cacheKey()); localStorage.removeItem(pendingKey()); } catch (e) {}
       }
-      cloudUser = null; cloudStore = null; synced = new Map(); rev++;
+      cloudUser = null; cloudStore = null; synced = new Map(); stamps = new Map(); rev++;
       if (!recovering) ui('out');
       refreshScenarioList();
     }

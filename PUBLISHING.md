@@ -19,6 +19,7 @@ It reuses the **same Supabase project and Google setup as LendLedger**, so there
 - Added a full-screen sign-in gate (`#authGate`): Continue with Google, email/password, Create account, Forgot password, and a "Set new password" form for reset links. The page behind it is disabled until you sign in, and it reappears on sign-out or session expiry.
 - The **Save / Load Scenarios** panel shows "Signed in as ..." with the sync status and a Sign out button.
 - Scenario storage (`loadStore` / `saveStore`) uses your account. Export/Import still work.
+- After sign-in (including a page reload while signed in), the most recently saved scenario is loaded into the calculator automatically.
 - If the sign-in library can't load (blocked or offline on first visit), the gate shows "Sign-in is unavailable" and the app stays closed.
 - Changes sync in the background with a status line ("Saved to your account", "Not saved yet. Will retry."). Unsynced changes are kept and retried when you are back online.
 - On first sign-in, you are asked whether to upload scenarios already saved in this browser.
