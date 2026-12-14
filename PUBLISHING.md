@@ -17,7 +17,8 @@ It reuses the **same Supabase project and Google setup as LendLedger**, so there
 ## What changed in `index.html`
 - Added the supabase-js script (jsDelivr) at the end of `<head>`.
 - Added a full-screen sign-in gate (`#authGate`): Continue with Google, email/password, Create account, Forgot password, and a "Set new password" form for reset links. The page behind it is disabled until you sign in, and it reappears on sign-out or session expiry.
-- The **Save / Load Scenarios** panel shows "Signed in as ..." with the sync status and a Sign out button.
+- The **scenario bar** at the top of every tab has the saved-scenario list, Load, Delete, a name field and one **Save** button (also Ctrl/Cmd+S). It shows "Signed in as ..." with the sync status and a Sign out button.
+- **Save stores every input field from all five tabs** (Retirement, Budget, Invest, Tax, Global), and **Load restores all of them** and recalculates every tab. Scenarios saved by the older retirement-only version still load.
 - Scenario storage (`loadStore` / `saveStore`) uses your account. Export/Import still work.
 - After sign-in (including a page reload while signed in), the most recently saved scenario is loaded into the calculator automatically.
 - If the sign-in library can't load (blocked or offline on first visit), the gate shows "Sign-in is unavailable" and the app stays closed.
@@ -51,8 +52,8 @@ Nothing to do. The Google OAuth client already redirects to Supabase, and Supaba
 
 ### 5. Test
 1. Open https://varathana.github.io/FinPlanner/ (do a hard refresh, Ctrl+F5).
-2. You should see the sign-in page first. Click **Continue with Google**. You should come back to FinPlanner with the calculator open; **Save / Load Scenarios** shows "Signed in as ...".
-3. Type a scenario name and click **Save Scenario**. The line next to your email should say "Saved to your account".
+2. You should see the sign-in page first. Click **Continue with Google**. You should come back to FinPlanner with the calculator open; the scenario bar shows "Signed in as ...".
+3. Type a scenario name and click **Save**. The line next to your email should say "Saved to your account".
 4. Supabase → **Table Editor → finplanner_scenarios**: a row with your `user_id` and the scenario name.
 5. Open the page on another device and sign in: the scenario appears in **Saved Scenarios**.
 
