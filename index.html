@@ -220,12 +220,12 @@
   .cards .card:nth-child(10) { animation-delay: 0.50s; }
 
   label { display: block; font-size: 12px; font-weight: 700; color: #000; margin-top: 10px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.02em; }
-  input[type="number"], input[type="text"], select {
+  input[type="number"], input[type="text"], input[type="password"], select {
     width: 100%; padding: 7px 9px; font-size: 14px; border: 2px solid #000;
     border-radius: 0; outline: none; background: #fff; color: #000;
     transition: box-shadow 0.15s ease, transform 0.12s ease;
   }
-  input[type="number"]:focus, input[type="text"]:focus, select:focus {
+  input[type="number"]:focus, input[type="text"]:focus, input[type="password"]:focus, select:focus {
     box-shadow: 3px 3px 0 var(--primary-dark); transform: translate(-1px, -1px);
   }
   input[readonly] {
@@ -288,9 +288,67 @@
   .toggle-row { margin-bottom: 10px; font-size: 13px; }
   .note { font-size: 11.5px; color: #000; opacity: 0.65; margin-top: 10px; line-height: 1.5; }
   .note.warn { animation: pulseWarn 1.6s ease-in-out infinite; }
+  .acct-btn { padding: 8px 14px; background: #fff; color: #000; border: 2px solid #000; font-size: 13px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+  .acct-btn.primary { background: #2ECC40; }
+  .acct-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #authGate { position: fixed; inset: 0; z-index: 900; overflow-y: auto; background-color: var(--paper);
+    background-image: radial-gradient(#00000014 1.4px, transparent 1.4px); background-size: 22px 22px;
+    display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 32px; box-sizing: border-box; }
+  #authGate[hidden] { display: none; }
+  #authGate .gate-card { width: 100%; max-width: 420px; background: #fff; border: 2px solid #000; box-shadow: 6px 6px 0 #000; padding: 22px; }
+  #authGate .gate-brand { font-family: var(--font-heading); font-weight: 900; font-size: 1.5rem; letter-spacing: -0.02em; margin: 0 0 4px; }
+  #authGate .gate-brand b { color: var(--primary); }
+  #authGate .gate-sub { font-size: 13px; margin: 0 0 16px; line-height: 1.5; }
+  #acStatus { font-size: 13px; font-weight: 700; }
+  body.gated { overflow: hidden; }
+  #acctBar { margin: 0; }
+  #acctBar .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  #acctBar .row > div { flex: 1; min-width: 160px; }
+  #acctBar .err { color: #b91c1c; font-size: 12px; font-weight: 700; margin-top: 8px; min-height: 1em; }
+  #acctBar .ok { color: #059669; font-size: 12px; font-weight: 700; margin-top: 8px; }
+  #acctIn { border: 2px solid #000; padding: 12px; margin-bottom: 14px; background: #f4f4f4; }
+  #acctIn:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #acctBar [hidden] { display: none !important; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body class="gated">
+<div id="authGate" role="dialog" aria-modal="true" aria-label="Sign in">
+  <div class="gate-card">
+    <p class="gate-brand"><b>Capital</b> Planner</p>
+    <p class="gate-sub">Sign in to open the simulator. Your saved scenarios stay in your own account and follow you to any device.</p>
+    <div id="acctBar">
+      <div id="acChecking"><span id="acStatus">Checking sign-in…</span></div>
+      <div id="acctOut" hidden>
+        <button type="button" class="acct-btn" id="acGoogle" style="display:flex;gap:10px;align-items:center;">
+          <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <form id="acForm" novalidate style="margin-top:12px;">
+          <div class="row">
+            <div><label for="acEmail">Email</label><input type="text" id="acEmail" inputmode="email" autocomplete="username"></div>
+            <div><label for="acPass">Password</label><input type="password" id="acPass" autocomplete="current-password" placeholder="At least 6 characters"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">
+            <button type="submit" class="acct-btn primary" id="acIn">Sign in</button>
+            <button type="button" class="acct-btn" id="acUp">Create account</button>
+            <button type="button" class="acct-btn" id="acForgot">Forgot password?</button>
+          </div>
+        </form>
+      </div>
+      <form id="acReset" hidden novalidate>
+        <div style="font-weight:900;text-transform:uppercase;font-size:13px;">Set a new password</div>
+        <div class="row">
+          <div><label for="acNew">New password</label><input type="password" id="acNew" autocomplete="new-password" placeholder="At least 6 characters"></div>
+          <div><label for="acNew2">Confirm new password</label><input type="password" id="acNew2" autocomplete="new-password"></div>
+        </div>
+        <button type="submit" class="acct-btn primary" id="acSave" style="margin-top:10px;">Save new password</button>
+      </form>
+      <div class="err" id="acErr" role="alert"></div>
+      <div class="ok" id="acInfo" role="status"></div>
+    </div>
+  </div>
+</div>
 <div class="sparkle-field" id="sparkleField" aria-hidden="true"></div>
 <div class="pre-curtain" id="preCurtain" role="status" aria-label="Loading">
   <svg class="mark2" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
@@ -443,7 +501,12 @@
   </div>
 
   <div class="panel" id="saveLoadPanel">
-    <h2>Save / Load Scenarios <span style="font-weight:400;color:#000;opacity:0.6;font-size:11.5px;text-transform:none;">(stored in this browser only)</span></h2>
+    <h2>Save / Load Scenarios <span id="storageHint" style="font-weight:400;color:#000;opacity:0.6;font-size:11.5px;text-transform:none;">(saved to your account)</span></h2>
+    <div id="acctIn" hidden>
+      <span style="font-size:13px;">Signed in as <b id="acUser"></b></span>
+      <span id="acSync" class="note" style="margin:0;"></span>
+      <button type="button" class="acct-btn" id="acSignOut" style="margin-left:auto;">Sign out</button>
+    </div>
     <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
       <div style="flex:1; min-width:180px;">
         <label for="scenarioName">Scenario Name</label>
@@ -1724,7 +1787,13 @@
   const deleteBtn = document.getElementById('deleteBtn');
   const statusEl = document.getElementById('scenarioStatus');
 
+  // When signed in, scenarios live in cloudStore (mirrored to Supabase); otherwise in this browser's localStorage.
+  let cloudUser = null;
+  let cloudStore = null;
+  let afterCloudSave = null;
+
   function loadStore() {
+    if (cloudUser) return cloudStore;
     try {
       return JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
     } catch (e) {
@@ -1732,6 +1801,7 @@
     }
   }
   function saveStore(store) {
+    if (cloudUser) { cloudStore = store; if (afterCloudSave) afterCloudSave(); return; }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   }
   function refreshScenarioList(selectName) {
@@ -1804,6 +1874,235 @@
   });
 
   refreshScenarioList();
+
+  // ---- Cloud sync (Supabase): optional sign-in keeps scenarios in the user's own account ----
+  // The publishable key is safe to expose; row-level security (see supabase-finplanner.sql) limits each user to their own rows.
+  // Leave both values empty to keep the calculator browser-only.
+  const CLOUD = {
+    SUPABASE_URL: 'https://vgifppurhfjbpzzkgcou.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_3Wh7x1H5SAVmZOVz2Q6X1Q__DXF5lfu'
+  };
+  (function cloudSync() {
+    const sb = (CLOUD.SUPABASE_URL && CLOUD.SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(CLOUD.SUPABASE_URL, CLOUD.SUPABASE_ANON_KEY) : null;
+    if (!sb) {
+      const s = document.getElementById('acStatus');
+      if (s) { s.textContent = 'Sign-in is unavailable right now. Check your connection and reload the page.'; s.style.color = '#b91c1c'; }
+      return;
+    }
+    const $ = id => document.getElementById(id);
+    const TABLE = 'finplanner_scenarios';
+    let synced = new Map();      // name -> JSON last confirmed on the server
+    let rev = 0;                 // bumps on every local change, so a slow server read cannot overwrite newer edits
+    let syncing = false, syncAgain = false, retryTimer = null;
+    let recovering = /type=recovery/.test(location.hash);
+
+    const cacheKey = () => `${STORAGE_KEY}.cloud.${cloudUser.id}`;
+    const pendingKey = () => cacheKey() + '.pending';
+    const writeCache = () => {
+      try { localStorage.setItem(cacheKey(), JSON.stringify({ store: cloudStore, synced: [...synced] })); } catch (e) {}
+    };
+    function setSync(text, bad) { const s = $('acSync'); s.textContent = text; s.style.color = bad ? '#b91c1c' : ''; }
+    // Sign-in is required: the gate covers the page (and blocks keyboard focus behind it) until a session exists.
+    function ui(state) {
+      $('acChecking').hidden = state !== 'checking';
+      $('acctOut').hidden = state !== 'out';
+      $('acctIn').hidden = state !== 'in';
+      $('acReset').hidden = state !== 'reset';
+      const gated = state !== 'in';
+      $('authGate').hidden = !gated;
+      document.body.classList.toggle('gated', gated);
+      document.querySelectorAll('.site-header, .wrap').forEach(n => { n.inert = gated; });
+      if (gated) $('acPass').value = '';
+    }
+
+    async function sync() {
+      if (!cloudUser) return;
+      if (syncing) { syncAgain = true; return; }
+      syncing = true; clearTimeout(retryTimer); setSync('Saving…');
+      const uid = cloudUser.id;
+      try {
+        do {
+          syncAgain = false;
+          if (!cloudUser || cloudUser.id !== uid) break;
+          const cur = new Map(Object.entries(cloudStore).map(([n, v]) => [n, JSON.stringify(v)]));
+          const up = [...cur].filter(([n, j]) => synced.get(n) !== j);
+          const del = [...synced.keys()].filter(n => !cur.has(n));
+          if (up.length) {
+            const { error } = await sb.from(TABLE).upsert(
+              up.map(([n, j]) => ({ user_id: uid, name: n, data: JSON.parse(j) })), { onConflict: 'user_id,name' });
+            if (error) throw error;
+          }
+          for (const n of del) {
+            const { error } = await sb.from(TABLE).delete().eq('name', n);
+            if (error) throw error;
+          }
+          if (!cloudUser || cloudUser.id !== uid) break;
+          up.forEach(([n, j]) => synced.set(n, j));
+          del.forEach(n => synced.delete(n));
+        } while (syncAgain);
+        if (cloudUser && cloudUser.id === uid) {
+          localStorage.removeItem(pendingKey()); writeCache(); setSync('Saved to your account');
+        }
+      } catch (e) {
+        setSync('Not saved yet. Will retry.', true);
+        retryTimer = setTimeout(sync, 15000);
+      }
+      syncing = false;
+    }
+    window.addEventListener('online', () => { if (cloudUser && localStorage.getItem(pendingKey())) sync(); });
+
+    afterCloudSave = () => {
+      rev++; writeCache();
+      try { localStorage.setItem(pendingKey(), '1'); } catch (e) {}
+      sync();
+    };
+
+    async function pull() {
+      const startRev = rev;
+      const { data, error } = await sb.from(TABLE).select('name,data');
+      if (error) throw error;
+      if (rev !== startRev) return false;
+      cloudStore = {}; synced = new Map();
+      data.forEach(r => { cloudStore[r.name] = r.data; synced.set(r.name, JSON.stringify(r.data)); });
+      writeCache();
+      return true;
+    }
+
+    function offerLocalUpload() {
+      const flag = `${STORAGE_KEY}.migrated.${cloudUser.id}`;
+      if (localStorage.getItem(flag)) return;
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+      const names = Object.keys(local).filter(n => !(n in cloudStore));
+      localStorage.setItem(flag, '1');
+      if (!names.length) return;
+      if (!confirm(`Upload ${names.length} scenario(s) saved in this browser to your account?\n\n${names.join(', ')}`)) return;
+      names.forEach(n => { cloudStore[n] = local[n]; });
+      afterCloudSave();
+      refreshScenarioList(selectEl.value);
+    }
+
+    async function onSignedIn(session) {
+      recovering = false;
+      const uid = session.user.id;
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(`${STORAGE_KEY}.cloud.${uid}`)); } catch (e) {}
+      cloudStore = (cached && cached.store) || {};
+      synced = new Map((cached && cached.synced) || []);
+      cloudUser = session.user; rev++;
+      $('acUser').textContent = cloudUser.email || '';
+      ui('in'); refreshScenarioList(); setSync('Loading…');
+      try {
+        if (localStorage.getItem(pendingKey())) await sync();
+        if (!localStorage.getItem(pendingKey())) {
+          if (await pull()) { refreshScenarioList(); setSync('Saved to your account'); }
+        } else if (!syncing) setSync('Not saved yet. Will retry.', true);
+        offerLocalUpload();
+      } catch (e) {
+        setSync(cached ? 'Offline: showing your last saved copy' : 'Could not load your scenarios', true);
+      }
+    }
+    function onSignedOut() {
+      clearTimeout(retryTimer);
+      if (cloudUser) {
+        try { localStorage.removeItem(cacheKey()); localStorage.removeItem(pendingKey()); } catch (e) {}
+      }
+      cloudUser = null; cloudStore = null; synced = new Map(); rev++;
+      if (!recovering) ui('out');
+      refreshScenarioList();
+    }
+
+    // ---- sign-in / account actions ----
+    ui(recovering ? 'reset' : 'checking');
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) { if (!recovering && !cloudUser) onSignedIn(data.session); }
+      else if (!recovering) ui('out');
+    }).catch(() => { if (!recovering && !cloudUser) ui('out'); });
+    const urlErr = (location.hash + '&' + location.search).match(/error_description=([^&]+)/);
+    if (urlErr) {
+      $('acErr').textContent = decodeURIComponent(urlErr[1].replace(/\+/g, ' '));
+      history.replaceState(null, '', location.pathname);
+    }
+
+    const authBtns = ['acIn', 'acUp', 'acForgot', 'acGoogle'];
+    async function authAction(mode) {
+      const email = $('acEmail').value.trim(), password = $('acPass').value;
+      $('acErr').textContent = ''; $('acInfo').textContent = '';
+      if (mode !== 'google') {
+        if (!/^\S+@\S+\.\S+$/.test(email)) { $('acErr').textContent = 'Enter a valid email address'; return; }
+        if (mode !== 'reset' && password.length < 6) { $('acErr').textContent = 'Password must be at least 6 characters'; return; }
+      }
+      authBtns.forEach(id => $(id).disabled = true);
+      const redirectTo = location.origin + location.pathname;
+      try {
+        if (mode === 'google') {
+          const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+          if (error) $('acErr').textContent = error.message;
+        } else if (mode === 'in') {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) $('acErr').textContent = error.message;
+        } else if (mode === 'up') {
+          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+          if (error) $('acErr').textContent = error.message;
+          else if (!data.session) $('acInfo').textContent = 'Account created. Check your email to confirm it, then sign in.';
+        } else {
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+          if (error) $('acErr').textContent = error.message;
+          else $('acInfo').textContent = 'If an account exists for this email, a password reset link has been sent. Open it on this device.';
+        }
+      } catch (e) { $('acErr').textContent = 'Could not reach the server. Check your connection and try again.'; }
+      authBtns.forEach(id => $(id).disabled = false);
+    }
+    $('acForm').addEventListener('submit', e => { e.preventDefault(); authAction('in'); });
+    $('acUp').addEventListener('click', () => authAction('up'));
+    $('acForgot').addEventListener('click', () => authAction('reset'));
+    $('acGoogle').addEventListener('click', () => authAction('google'));
+
+    $('acSignOut').addEventListener('click', async () => {
+      if (localStorage.getItem(pendingKey())) await sync();
+      if (localStorage.getItem(pendingKey()) &&
+          !confirm('Some changes have not reached your account yet. Sign out anyway and lose them?')) return;
+      try { await sb.auth.signOut(); } catch (e) { onSignedOut(); }
+    });
+
+    $('acReset').addEventListener('submit', async e => {
+      e.preventDefault();
+      const p = $('acNew').value; $('acErr').textContent = '';
+      if (p.length < 6) { $('acErr').textContent = 'Password must be at least 6 characters'; return; }
+      if (p !== $('acNew2').value) { $('acErr').textContent = 'Passwords do not match'; return; }
+      $('acSave').disabled = true;
+      try {
+        const { error } = await sb.auth.updateUser({ password: p });
+        if (error) { $('acErr').textContent = error.message; }
+        else {
+          recovering = false; $('acNew').value = $('acNew2').value = '';
+          history.replaceState(null, '', location.pathname + location.search);
+          const { data } = await sb.auth.getSession();
+          if (data.session) await onSignedIn(data.session); else ui('out');
+          $('acInfo').textContent = 'Password updated.';
+        }
+      } catch (x) { $('acErr').textContent = 'Could not reach the server. Try again.'; }
+      $('acSave').disabled = false;
+    });
+
+    sb.auth.onAuthStateChange((event, session) => {
+      // Deferred: calling Supabase from inside this callback can deadlock.
+      setTimeout(() => {
+        if (event === 'PASSWORD_RECOVERY') { recovering = true; ui('reset'); return; }
+        if (recovering) return;
+        if (session) { if (!cloudUser || cloudUser.id !== session.user.id) onSignedIn(session); }
+        else if (event === 'SIGNED_OUT') onSignedOut();
+        else if (event === 'INITIAL_SESSION' && !cloudUser) ui('out');
+      }, 0);
+    });
+
+    // Pick up changes made on another device when returning to this tab.
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible' || !cloudUser || syncing || localStorage.getItem(pendingKey())) return;
+      try { if (await pull()) refreshScenarioList(selectEl.value); } catch (e) {}
+    });
+  })();
 
   // ---- File Storage: Export / Import as JSON files ----
   const exportCurrentBtn = document.getElementById('exportCurrentBtn');
